@@ -39,11 +39,10 @@ body.home-page > main{width:100%}
   margin-block-start:clamp(2.75rem,4.5vw,4rem);
   padding:0 var(--landing-edge) clamp(2.5rem,6vw,5rem)
 }
-.landing-campus{position:absolute;z-index:-1;inset:-8rem 0 0;overflow:hidden}
+.landing-campus{position:absolute;z-index:-1;inset:-8rem 0 0;overflow:hidden;mask-image:linear-gradient(transparent,black 39%)}
 .landing-campus img{
   display:block;width:100%;height:100%;object-fit:cover;object-position:center 63%;
-  filter:grayscale(1) brightness(.72);opacity:.72;
-  mask-image:linear-gradient(transparent,black 39%)
+  filter:grayscale(1) brightness(.72);opacity:.72
 }
 .landing-preview{
   width:min(100%,53rem);border:1px solid var(--rule);border-radius:1rem;

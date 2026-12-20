@@ -8,12 +8,11 @@ import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/Segment
 import {HStack, VStack} from '@astryxdesign/core/Stack'
 import {Text} from '@astryxdesign/core/Text'
 import {Theme} from '@astryxdesign/core/theme'
-import {dateKey, initial, total} from '../public/budget.js'
+import {dateKey, initial, money as formatMoney, total} from '../public/budget.js'
 import {animateCounts} from '../public/count-up.js'
 import {defaultThemeSlug, themes} from './astryx-themes.js'
 
 const theme = themes[defaultThemeSlug]
-const formatMoney = cents => '₹' + (cents / 100).toLocaleString('en-IN', {maximumFractionDigits: 2})
 const sections = [['features', 'How it works'], ['students', 'Who it’s for'], ['faq', 'FAQ']]
 const views = [
   {id: 'overview', label: 'Overview', link: '#dashboard'},
@@ -67,7 +66,12 @@ function useVisibleCounts(ref, selection) {
   }, [ref, selection])
 }
 
+// The sample figures shown on this page come from the same entries the demo opens with.
+const monthStats = sample => ({amount: total(sample.entries), count: sample.entries.length,
+  categories: new Set(sample.entries.map(entry => entry.category)).size})
+
 function Preview({sample}) {
+  const stats = monthStats(sample)
   const [selected, setSelected] = useState('overview')
   const panels = useRef(null)
   useVisibleCounts(panels, selected)
@@ -120,10 +124,10 @@ function Preview({sample}) {
               )}
               {view.id === 'recap' && (
                 <VStack className="landing-preview-receipt landing-preview-month" gap={2}>
-                  <Text type="supporting" color="secondary">Sample month</Text>
+                  <Text type="supporting" color="secondary">Sample budget</Text>
                   <Heading level={3}>Your month in review</Heading>
-                  <strong><CountValue value={509500} /></strong>
-                  <Text>12 purchases, five categories. See where the money went, then take a summary with you.</Text>
+                  <strong><CountValue value={stats.amount} /></strong>
+                  <Text>{stats.count} purchases, {stats.categories} categories. See where the money went, then take a summary with you.</Text>
                 </VStack>
               )}
               <a className="landing-inline-link" href={view.link}>Open {view.label.toLowerCase()} <span aria-hidden="true">↗</span></a>
@@ -136,6 +140,7 @@ function Preview({sample}) {
 }
 
 function Landing({sample}) {
+  const stats = monthStats(sample)
   const [audience, setAudience] = useState(students[0].id)
   const monthCard = useRef(null)
   useVisibleCounts(monthCard)
@@ -187,9 +192,9 @@ function Landing({sample}) {
         <section className="landing-band landing-recap-band" data-landing-reveal="" aria-labelledby="landing-recap-title">
           <HStack className="landing-shell landing-split" gap={10} vAlign="center">
             <VStack className="landing-month-card" ref={monthCard} gap={4}>
-              <HStack hAlign="between" gap={2}><Text weight="semibold">SemSpend</Text><Text type="supporting">Sample month</Text></HStack>
-              <VStack gap={1}><Text type="supporting">Logged spending</Text><strong><CountValue value={509500} /></strong></VStack>
-              <HStack className="landing-month-stats" hAlign="between" gap={2}><Text><CountValue value={12} integer /> purchases</Text><Text><CountValue value={5} integer /> categories</Text></HStack>
+              <HStack hAlign="between" gap={2}><Text weight="semibold">SemSpend</Text><Text type="supporting">Sample budget</Text></HStack>
+              <VStack gap={1}><Text type="supporting">Logged spending</Text><strong><CountValue value={stats.amount} /></strong></VStack>
+              <HStack className="landing-month-stats" hAlign="between" gap={2}><Text><CountValue value={stats.count} integer /> purchases</Text><Text><CountValue value={stats.categories} integer /> categories</Text></HStack>
             </VStack>
             <VStack className="landing-chapter-copy" gap={4}>
               <Heading level={2} id="landing-recap-title" className="landing-heading" textWrap="balance">Monthly recap</Heading>

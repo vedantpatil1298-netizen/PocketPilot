@@ -1,6 +1,6 @@
 import {animateCounts} from './count-up.js'
-import {createRecapControls} from './recap-controls.js?v=2'
-import {dateKey, repeat, total} from './budget.js'
+import {createRecapControls} from './recap-controls.js?v=40'
+import {dateKey, repeat, shares, total} from './budget.js'
 
 const monthKey = offset => {
   const date = new Date()
@@ -34,7 +34,7 @@ export function summarizeMonth(entries, month) {
 
 function sampleExpenses(month) {
   return [
-    [1,'Hostel rent','Other',2500], [3,'Metro pass','Travel',350],
+    [1,'Hostel rent','Bills',2500], [3,'Metro pass','Travel',350],
     [4,'Campus coffee','Food',85], [6,'Canteen lunch','Food',135],
     [8,'Campus coffee','Food',85], [11,'Course books','Study',640],
     [13,'Campus coffee','Food',85], [16,'Movie night','Fun',280],
@@ -135,12 +135,13 @@ export function mountRecap(root, entries, {money, escape, displayDate}) {
     const habitName = stats.habit && escape(stats.habit[0].title)
     const average = stats.count ? Math.round(stats.amount / stats.count) : 0
     const top = stats.categories[0]
+    const topShare = top ? shares(stats.categories.map(([,amount]) => amount))[0] : 0
     summary = top ? {label, amount: money(stats.amount), count: stats.count,
-      category: top[0], share: Math.round(top[1] / stats.amount * 100)} : null
+      category: top[0], share: topShare} : null
     slides = stats.count ? [
       {title:'Your month in review', type:'total', content:`<strong class="recap-number">${counter(stats.amount)}</strong><p>Spent across ${stats.count} ${stats.count===1?'purchase':'purchases'} on ${stats.activeDays} ${stats.activeDays===1?'day':'days'}.</p>${comparison?`<p>${comparison}</p>`:''}
         <dl><div><dt>Average purchase</dt><dd>${counter(average)}</dd></div><div><dt>Categories</dt><dd>${counter(stats.categories.length, 'number')}</dd></div></dl>`},
-      {title:'Where it went', type:'categories', content:`<p><strong>${escape(top[0])}</strong> accounted for ${Math.round(top[1]/stats.amount*100)}% of logged spending.</p><ol>${stats.categories.map(([name,amount])=>`<li><span>${escape(name)}</span><strong>${counter(amount)}</strong><div aria-hidden="true"><i style="width:${amount/top[1]*100}%"></i></div></li>`).join('')}</ol>`},
+      {title:'Where it went', type:'categories', content:`<p><strong>${escape(top[0])}</strong> accounted for ${topShare}% of logged spending.</p><ol>${stats.categories.map(([name,amount])=>`<li><span>${escape(name)}</span><strong>${counter(amount)}</strong><div aria-hidden="true"><i style="width:${amount/top[1]*100}%"></i></div></li>`).join('')}</ol>`},
       {title:'The biggest spends', type:'peaks', content:`<dl><div><dt>Biggest purchase</dt><dd>${counter(stats.largest.amount)}</dd><span>${escape(stats.largest.title)} · ${displayDate(stats.largest.date)}</span></div><div><dt>Highest-spend day</dt><dd>${counter(stats.peak[1])}</dd><span>${displayDate(stats.peak[0])}</span></div></dl>
         <details class="recap-purchases"><summary>All ${stats.count} ${stats.count===1?'purchase':'purchases'}</summary><ol>
         ${[...stats.purchases].sort((a,b)=>b.date.localeCompare(a.date)).map(entry=>`<li><span>${escape(entry.title)}<small>${displayDate(entry.date)} · ${escape(entry.category)}</small></span><strong>${money(entry.amount)}</strong></li>`).join('')}
@@ -222,11 +223,13 @@ export function mountRecap(root, entries, {money, escape, displayDate}) {
     const button = event.target.closest('button')
     if (button?.hasAttribute('data-slide-index')) move(Number(button.dataset.slideIndex))
   })
-  root.addEventListener('keydown', event => {
-    if (event.target.matches('select,textarea') || !['ArrowLeft','ArrowRight'].includes(event.key)) return
+  // Listen on the document so the arrow keys work before anything on the card has focus.
+  const onKey = event => {
+    if (event.target.matches?.('select,textarea,input') || !['ArrowLeft','ArrowRight'].includes(event.key)) return
     event.preventDefault()
     move(index + (event.key==='ArrowRight'?1:-1))
-  })
+  }
+  document.addEventListener('keydown', onKey)
   let touch
   card.addEventListener('touchstart', event => {
     const {clientX,clientY} = event.changedTouches[0]
@@ -243,6 +246,7 @@ export function mountRecap(root, entries, {money, escape, displayDate}) {
   setPeriod()
   return () => {
     stopCounts?.()
+    document.removeEventListener('keydown', onKey)
     controls.unmount()
   }
 }

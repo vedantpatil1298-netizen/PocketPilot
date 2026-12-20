@@ -62,7 +62,7 @@ main:has(.recap){width:100%}
 @media(max-width:480px){
   .overview-actions{gap:4px}
   .recap-link{padding-inline:10px;font-size:13px}
-  .recap-top select{max-width:168px;font-size:13px}
+  .recap-top select{font-size:13px}
   .recap-top label{font-size:12px;gap:4px}
   .recap-top>a{font-size:13px}
   .recap-card dl{gap:12px}
@@ -71,16 +71,13 @@ main:has(.recap){width:100%}
   .recap-card[data-direction="back"]{--recap-travel:-18px}
   .recap-inner{animation:recap-enter 320ms var(--ease) both}
   .recap-inner h1,.recap-inner > p,.recap-inner dt,.recap-share-preview > p{
-    animation:recap-text-sweep 760ms var(--ease) 95ms backwards
+    animation:recap-text-fade 420ms var(--ease) 95ms backwards
   }
   .recap-inner > p,.recap-share-preview > p{animation-delay:155ms}
   .recap-number{animation:recap-metric 380ms 80ms var(--ease) both}
   .recap-card ol i{animation:recap-grow 480ms 120ms var(--ease) both}
   @keyframes recap-enter{from{transform:translateX(var(--recap-travel,18px));opacity:0}}
   @keyframes recap-metric{from{transform:translateY(10px);opacity:0}}
-  @keyframes recap-text-sweep{
-    from{clip-path:inset(-.2em 100% -.3em -.1em);opacity:.4}
-    to{clip-path:inset(-.2em -.1em -.3em -.1em)}
-  }
+  @keyframes recap-text-fade{from{opacity:0;transform:translateY(6px)}}
   @keyframes recap-grow{from{transform:scaleX(0)}}
 }

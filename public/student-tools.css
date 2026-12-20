@@ -11,7 +11,9 @@
 .student-tool form label{margin:0}
 .student-tool input:not([type=checkbox]){width:100%;min-width:0}
 .student-owed{list-style:none;padding:0;margin:0}
-.student-owed li{border-bottom:1px solid var(--line)}
+.student-owed li{display:flex;align-items:center;gap:.5rem;border-bottom:1px solid var(--line)}
+.student-owed li>label{flex:1;min-width:0}
+.student-remove{font-size:.8125rem;color:var(--secondary);text-decoration:underline}
 .student-owed label{display:flex;align-items:center;gap:.5rem;margin:0;padding-block:.5rem;cursor:pointer}
 .student-owed label span{flex:1}
 .student-owed label strong{display:block;color:var(--ink)}

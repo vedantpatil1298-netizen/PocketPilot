@@ -1,13 +1,12 @@
-import {renderStudentTools, bindStudentTools} from './student-tools.js?v=1'
-import {mountSpending} from './spending.js?v=8'
-import {renderHabitTools, bindHabitTools} from './habit-tools.js?v=9'
-import {categories, categorize, dateKey, initial, repeat, total} from './budget.js'
+import {renderStudentTools, bindStudentTools} from './student-tools.js?v=40'
+import {mountSpending} from './spending.js?v=40'
+import {renderHabitTools, bindHabitTools} from './habit-tools.js?v=40'
+import {categories, categorize, dateKey, initial, money, repeat, total} from './budget.js'
 const $ = selector => document.querySelector(selector)
 const main = $('main')
 const modal = $('dialog')
 const icon = name => `<i data-lucide="${name}" aria-hidden="true"></i>`
 const escape = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
-const money = value => '₹' + (value/100).toLocaleString('en-IN',{maximumFractionDigits:2})
 const cents = value => Math.round(Number(value)*100)
 const displayDate = day => new Date(day+'T12:00').toLocaleDateString('en-IN',{day:'numeric',month:'short'})
 const route = () => location.hash.slice(1).split('/')[0] || 'home'
@@ -16,11 +15,44 @@ const key = 'pilot:demo'
 let timer
 let filter = 'All'
 const refreshIcons = () => window.lucide?.createIcons()
-function notify(message) {
+function notify(message, undo) {
   clearTimeout(timer)
-  $('#notice').textContent = message
-  $('#notice').hidden = false
-  timer = setTimeout(()=>$('#notice').hidden = true,4000)
+  const notice = $('#notice')
+  notice.textContent = message
+  if (undo) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = 'Undo'
+    button.onclick = () => {
+      undo()
+      save()
+      notify('Undone')
+    }
+    notice.append(button)
+  }
+  notice.hidden = false
+  timer = setTimeout(()=>notice.hidden = true, undo ? 7000 : 4000)
+}
+// 16: a styled replacement for the browser's confirm box.
+function ask(title, body, label, onYes) {
+  modal.innerHTML = `<form><h2>${title}</h2><p>${body}</p><div class="dialog-actions">${action('close','Cancel','outline')}<button class="btn">${label}</button></div></form>`
+  modal.setAttribute('aria-label', title)
+  modal.querySelector('form').onsubmit = event => {
+    event.preventDefault()
+    onYes()
+  }
+  modal.showModal()
+}
+const toolsKey = 'semspend:student-tools'
+// 14: clear the sample and start empty.
+function startOwn() {
+  ask('Start your own budget?', 'This clears the sample expenses, goal and reimbursements from this browser. Reset demo is replaced by Load sample budget.', 'Clear and start', () => {
+    pageData = {...initial(false), own: true}
+    filter = 'All'
+    try {localStorage.setItem(toolsKey, JSON.stringify({reimbursements: [], essentials: 0}))} catch {}
+    save()
+    edit('budget')
+  })
 }
 function save() {
   try {localStorage.setItem(key, JSON.stringify(pageData))}
@@ -32,6 +64,8 @@ function load() {
   if (pageData) return
   try {pageData = JSON.parse(localStorage.getItem(key))} catch {pageData = null}
   pageData ||= initial(true)
+  // Sample rent saved before the Bills category existed.
+  for (const entry of pageData.entries) if (entry.title === 'Hostel rent' && entry.category === 'Other') entry.category = 'Bills'
 }
 const action = (id,label,css='',symbol='') => `<button type="button" class="${css}" data-do="${id}">${symbol?icon(symbol):''}${label}</button>`
 const brand = `<a class="brand" href="#home">SemSpend</a>`
@@ -79,9 +113,9 @@ function expenses(full) {
 function workspace() {
   const title = {dashboard:'Overview',expenses:'Expenses',goal:'Savings'}[route()]
   const recapLink = route()==='dashboard' ? '<a class="outline recap-link" href="#recap">Month in review</a>' : ''
-  return `<div class="row heading"><div><small>Demo workspace · ${new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'})}</small><h1>${title}</h1></div><div class="overview-actions">${recapLink}${action('add','Add expense','btn','plus')}</div></div>
-  ${route()==='dashboard'?`${renderStudentTools()}<div class="grid overview">${balance(pageData)}<section class="card spending-panel" aria-labelledby="spending-activity-title"></section><section class="card category-panel" aria-labelledby="spending-categories-title"></section>${renderHabitTools(pageData, {money, escape})}${expenses(false)}<div class="stack">${goal()}${coaching()}</div></div>`:route()==='expenses'?expenses(true):`<div class="grid">${goal()}${coaching()}</div>`}
-  ${action('sample','Reset demo','plain','rotate-ccw')}`
+  return `<div class="row heading"><div><small>${pageData.own?'Your budget':'Demo workspace'} · ${new Date().toLocaleDateString('en-IN',{month:'long',year:'numeric'})}</small><h1>${title}</h1></div><div class="overview-actions">${recapLink}${action('add','Add expense','btn','plus')}</div></div>
+  ${route()==='dashboard'?`<div class="grid overview">${balance(pageData)}<section class="card spending-panel" aria-labelledby="spending-activity-title"></section><section class="card category-panel" aria-labelledby="spending-categories-title"></section>${renderHabitTools(pageData, {money, escape})}${expenses(false)}<div class="stack">${goal()}${coaching()}</div></div>${renderStudentTools()}`:route()==='expenses'?expenses(true):`<div class="grid">${goal()}${coaching()}</div>`}
+  <div class="workspace-end">${pageData.own?'':action('own','Start my own budget','outline')}${action('sample',pageData.own?'Load sample budget':'Reset demo','plain','rotate-ccw')}</div>`
 }
 function input(name,title,value='',type='text',extra='') {
   return `<label>${title}<input name="${name}" type="${type}" required value="${escape(value)}" ${extra}></label>`
@@ -119,11 +153,11 @@ function render() {
   if (recap || landing) {
     const styles = document.createElement('link')
     styles.rel = 'stylesheet'
-    styles.href = 'recap-controls.css?v=2'
+    styles.href = 'recap-controls.css?v=40'
     document.head.append(styles)
     const target = recap || landing
     disposeInteractivePage = () => styles.remove()
-    const module = recap ? import('./recap.js?v=17') : import('./landing-ui.js?v=7')
+    const module = recap ? import('./recap.js?v=40') : import('./landing-ui.js?v=40')
     module.then(ui => {
       if (!target.isConnected) return
       const unmount = recap
@@ -176,27 +210,31 @@ function edit(kind,id) {
       if(automatic) form.elements.category.value=categorize(event.target.value,pageData.entries)
     }
     if(item) form.querySelector('[data-do="delete"]').onclick = ()=>{
-      if(confirm('Delete this expense?')) {
-        pageData.entries=pageData.entries.filter(e=>e!==item)
-        save()
-      }
+      const index = pageData.entries.indexOf(item)
+      pageData.entries.splice(index, 1)
+      save()
+      notify(`Deleted ${item.title}`, () => pageData.entries.splice(index, 0, item))
     }
   }
   form.onsubmit = event=>{
     event.preventDefault()
     const data = Object.fromEntries(new FormData(form))
     if (data.title!==undefined && !data.title.trim()) return form.elements.title.focus()
+    let undo
     if (kind==='add') {
       const entry = {...data,title:data.title.trim(),amount:cents(data.amount),id:id||crypto.randomUUID()}
       if(item) Object.assign(item,entry)
-      else pageData.entries.unshift(entry)
+      else {
+        pageData.entries.unshift(entry)
+        undo = () => pageData.entries = pageData.entries.filter(e=>e!==entry)
+      }
       filter='All'
     }
     if(kind==='budget') pageData.budget=cents(data.budget)
     if(kind==='goal') Object.assign(pageData,{goal:data.title.trim(),target:cents(data.target),saved:cents(data.saved)})
     if(kind==='deposit') pageData.saved+=cents(data.deposit)
     save()
-    notify({add:item?'Expense updated':'Expense added',budget:'Monthly budget updated',goal:'Savings goal saved',deposit:pageData.saved>=pageData.target?'Goal reached':'Savings recorded'}[kind])
+    notify({add:item?'Expense updated':'Expense added',budget:'Monthly budget updated',goal:'Savings goal saved',deposit:pageData.saved>=pageData.target?'Goal reached':'Savings recorded'}[kind], undo)
   }
   modal.setAttribute('aria-label',title)
   modal.showModal()
@@ -229,10 +267,14 @@ document.addEventListener('click', event=>{
   if(['budget','goal','add','deposit','edit'].includes(kind)) edit(kind==='edit'?'add':kind,button.dataset.id)
   if(kind==='all-expenses') filter = 'All'
   if(kind==='close') modal.close()
-  if(kind==='sample' && confirm('Replace your demo changes with the sample budget?')) {
+  if(kind==='sample') ask('Load the sample budget?', 'This replaces the expenses, goal and money tools saved in this browser.', 'Load sample', () => {
     pageData=initial(true)
+    filter='All'
+    try {localStorage.removeItem(toolsKey)} catch {}
     save()
-  }
+    notify('Sample budget loaded')
+  })
+  if(kind==='own') startOwn()
   if(kind==='check') {
     pageData.checkin=dateKey()
     save()

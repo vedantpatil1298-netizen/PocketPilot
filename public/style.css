@@ -69,7 +69,8 @@ p{color:var(--secondary);line-height:1.6;overflow-wrap:anywhere}
 small{display:block;color:var(--muted);font-size:13px;line-height:1.5}
 footer{border-top:1px solid var(--line);padding:16px 0;margin-top:40px;color:var(--muted);font-size:13px;flex-wrap:wrap}
 footer a:hover{color:var(--ink)}
-.heading{margin:32px 0 24px;align-items:end}
+.heading{margin:32px 0 24px;align-items:end;flex-wrap:wrap}
+.heading small{white-space:nowrap}
 .heading small{margin-bottom:8px;overflow-wrap:anywhere}
 .heading .btn,.quick{background:var(--blue)}
 .heading .btn:hover,.quick:hover{background:#bad7ff}
@@ -136,8 +137,8 @@ footer a:hover{color:var(--ink)}
 .dash-point[aria-pressed="true"]+.dash-period{color:var(--blue)}
 .dash-plot-detail{min-height:40px;margin-top:12px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--control);color:var(--secondary);background:var(--raised);font-size:13px}
 .dash-plot-detail strong{color:var(--ink);flex-shrink:0}
-.dash-categories{margin-top:12px}
-.dash-category{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;width:100%;padding:8px 0;text-align:left;font-size:14px;border-top:1px solid var(--line)}
+.dash-categories{margin-top:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px}
+.dash-category{display:grid;grid-column:1/-1;grid-template-columns:subgrid;gap:4px 8px;width:100%;padding:8px 0;text-align:left;font-size:14px;border-top:1px solid var(--line)}
 .dash-category:hover{background:var(--raised)}
 .dash-category strong,.dash-category small{text-align:right}
 .dash-category-track,.dash-category-track span{height:4px;display:block;border-radius:4px}
@@ -154,7 +155,11 @@ footer a:hover{color:var(--ink)}
 .entry>svg{color:var(--muted);width:16px}
 .transactions .row{margin-bottom:12px}
 .transactions a:hover,.auth a:hover,.terms a:hover{text-decoration:underline}
-[data-do=sample]{margin-top:16px}
+.workspace-end{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:16px}
+.dash-empty{margin-top:24px;padding:40px 16px;text-align:center;border:1px dashed var(--rule);border-radius:var(--control)}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+dialog p{margin-top:12px}
+#notice button{margin-left:16px;min-height:32px;text-decoration:underline;font-weight:700}
 label{display:grid;gap:8px;font-size:14px;font-weight:500;margin:16px 0}
 input,select{background:var(--raised);border:1px solid var(--rule);color:var(--ink);padding:10px 12px;border-radius:var(--control);font:inherit;width:100%;min-width:0;min-height:44px}
 input::placeholder{color:var(--muted)}

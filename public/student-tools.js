@@ -7,12 +7,9 @@ const moneyField = (name, label, value = '') =>
 const cents = field => Math.round(field.valueAsNumber * 100)
 const dayNumber = date => Date.parse(date + 'T00:00Z') / 86400000
 
-function readState(data) {
-  const month = dateKey().slice(0, 7)
-  const spent = total(data.entries.filter(entry => entry.date.startsWith(month)))
-  const left = Math.max(0, data.budget - spent)
+function readState() {
   const defaults = {
-    cash: Math.min(maxAmount * 100, left), essentials: 60000, allowance: dateKey(5),
+    cash: null, essentials: 60000, allowance: dateKey(5),
     pass: 160000, meal: 8000, meals: 18,
     reimbursements: [
       {id: 'sample-club', title: 'Club poster prints', amount: 45000, paid: false, sample: true},
@@ -29,7 +26,11 @@ export function renderStudentTools() {
 
 export function bindStudentTools(root, data, {money, escape}) {
   const section = root.querySelector('.student-tools')
-  const state = readState(data)
+  const state = readState()
+  const month = dateKey().slice(0, 7)
+  const left = Math.max(0, data.budget - total(data.entries.filter(entry => entry.date.startsWith(month))))
+  // Until the student types their own figure, follow what is left in the budget.
+  const available = () => state.cash ?? Math.min(maxAmount * 100, left)
   section.innerHTML = `
     <h2 id="studio-title" tabindex="-1">Student money tools</h2>
     <div class="student-tools-grid">
@@ -40,7 +41,7 @@ export function bindStudentTools(root, data, {money, escape}) {
         <details>
           <summary>Set your allowance and essentials</summary>
           <form data-safe-form>
-            ${moneyField('cash','Available money',state.cash / 100)}
+            ${moneyField('cash','Available money',available() / 100)}
             ${moneyField('essentials','Essentials to reserve',state.essentials / 100)}
             <label>Next allowance <input name="allowance" type="date" min="${dateKey()}" value="${escape(state.allowance < dateKey() ? dateKey() : state.allowance)}" required></label>
           </form>
@@ -91,7 +92,7 @@ export function bindStudentTools(root, data, {money, escape}) {
     }
   }
   function showSafe() {
-    const balance = state.cash - state.essentials
+    const balance = available() - state.essentials
     const days = dayNumber(state.allowance) - dayNumber(dateKey())
     setText('safe-amount', money(Math.max(0, balance)) + ' safe to spend')
     setText('safe-note', balance < 0 ? `${money(-balance)} short of essentials`
@@ -115,13 +116,12 @@ export function bindStudentTools(root, data, {money, escape}) {
   function showOwed() {
     showOwedSummary()
     list.innerHTML = state.reimbursements.map(item =>
-      `<li><label><input type="checkbox" value="${escape(item.id)}" ${item.paid ? 'checked' : ''}> <span>${escape(item.title)}${item.sample ? ' (sample)' : ''} <strong>${money(item.amount)}</strong><small>Mark as repaid</small></span></label></li>`).join('')
+      `<li><label><input type="checkbox" value="${escape(item.id)}" ${item.paid ? 'checked' : ''}> <span>${escape(item.title)}${item.sample ? ' (sample)' : ''} <strong>${money(item.amount)}</strong><small>Mark as repaid</small></span></label><button type="button" class="student-remove" data-remove="${escape(item.id)}" aria-label="Remove ${escape(item.title)}">Remove</button></li>`).join('')
   }
-  safe.addEventListener('input', () => {
-    if (!safe.checkValidity()) return
-    state.cash = cents(safe.elements.cash)
-    state.essentials = cents(safe.elements.essentials)
-    state.allowance = safe.elements.allowance.value
+  safe.addEventListener('input', event => {
+    const field = event.target
+    if (!field.checkValidity()) return
+    state[field.name] = field.name === 'allowance' ? field.value : cents(field)
     showSafe()
     save()
   })
@@ -141,6 +141,14 @@ export function bindStudentTools(root, data, {money, escape}) {
     if (!title) return
     state.reimbursements.push({id: crypto.randomUUID(), title, amount: cents(owed.elements.amount), paid: false})
     owed.reset()
+    showOwed()
+    save()
+    owed.elements.title.focus()
+  })
+  list.addEventListener('click', event => {
+    const id = event.target.closest('[data-remove]')?.dataset.remove
+    if (!id) return
+    state.reimbursements = state.reimbursements.filter(item => item.id !== id)
     showOwed()
     save()
     owed.elements.title.focus()
